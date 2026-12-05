@@ -28,9 +28,9 @@ flowchart LR
 **Goal**: Complete system diagrams, relational/spatial database schema, and MapLibre/Flutter UI wireframes.
 
 ### Deliverables
-- **UML Analysis & System Design** (Alyan Khan): Use-case, class, sequence, and deployment diagrams plus RDRPS status state machine (`Pending Review` -> `Verified` -> `Assigned` -> `In Progress` -> `Completed` / `Rejected / Duplicate`).
-- **Database Schema & Migrations** (Abdul Mohiz): PostgreSQL + PostGIS DDL for `areas`, `repair_teams`, `profiles`, `road_reports`, `repair_assignments`, `report_photos`, `status_history`, RLS policies, and `supabase/seed.sql`.
-- **Flutter & MapLibre Wireframes** (Alyan Khan & Haseeb Ahmad): Screen flows for Citizen, Admin, Supervisor, Repair Team, and Planner roles + OSM map layer styling.
+- **UML Analysis & System Design** (Rafeeq u Zaman & Alyan Khan): Use-case, class, sequence, and deployment diagrams plus RDRPS status state machine (`Pending Review` -> `Verified` -> `Assigned` -> `In Progress` -> `Completed` / `Rejected / Duplicate`).
+- **Database Schema & Migrations** (Alyan Khan): PostgreSQL + PostGIS DDL for `areas`, `repair_teams`, `profiles`, `road_reports`, `repair_assignments`, `report_photos`, `status_history`, RLS policies, and `supabase/seed.sql`.
+- **Flutter & MapLibre Wireframes** (Ammar Hassan): Screen flows for Citizen, Admin, Supervisor, Repair Team, and Planner roles + OSM map layer styling.
 
 ### Exit Criteria
 - Database migrations apply cleanly to Supabase; UML diagrams and UI wireframes reviewed by team.
@@ -41,9 +41,9 @@ flowchart LR
 *Overlaps with Phase 2 design sign-off so backend, database, and UI progress in parallel.*
 
 ### Stage 3A: Core Reporting & Prioritization (10 Nov – 20 Nov)
-- **TypeScript API Skeleton & Auth** (Haseeb Ahmad): Fastify/Express server, Supabase JWT middleware, Zod validation, `POST /uploads/sign`.
-- **Report Submission & Priority Scoring** (Haseeb Ahmad): `POST /reports`, unique `RDR-2026-XXXX` ID generation, 25m PostGIS duplicate check, and transparent Priority Score calculation (`0.45*S + 0.30*T + 0.25*R`).
-- **Flutter Reporting UI & MapLibre OSM View** (Haseeb Ahmad & Alyan Khan): Report submission form (area, road name, category, severity, optional photo, MapLibre pin), clustered OSM map feed (`GET /map/reports`).
+- **TypeScript API Skeleton & Auth** (Abdul Mohiz): Fastify/Express server, Supabase JWT middleware, Zod validation, `POST /uploads/sign`.
+- **Report Submission & Priority Scoring** (Abdul Mohiz): `POST /reports`, unique `RDR-2026-XXXX` ID generation, 25m PostGIS duplicate check, and transparent Priority Score calculation (`0.45*S + 0.30*T + 0.25*R`).
+- **Flutter Reporting UI & MapLibre OSM View** (Ammar Hassan): Report submission form (area, road name, category, severity, optional photo, MapLibre pin), clustered OSM map feed (`GET /map/reports`).
 
 ### Stage 3B: Triage, Team Assignments & Area Reports (21 Nov – 1 Dec)
 - **Admin Verification & Triage** (`PATCH /reports/:id/verify`): Confirm/adjust severity, set safety risk level, recalculate priority, mark duplicates/rejected.
@@ -60,8 +60,8 @@ flowchart LR
 **Goal**: Validate every evaluation criterion with sample data, capture screenshots, compile final documentation, and present the live prototype.
 
 ### Deliverables
-- **Test Plan & Verification** (Ammar Hassan): Documented test cases covering report ID generation, severity verification, priority formula accuracy, team assignment, status transitions, delayed-task flagging, and area-wise counts.
-- **Screenshots & User Manual** (Ammar Hassan & Rafeeq u Zaman): Step-by-step user guide for each role with annotated screenshots.
+- **Test Plan & Verification** (Haseeb Ahmad): Documented test cases covering report ID generation, severity verification, priority formula accuracy, team assignment, status transitions, delayed-task flagging, and area-wise counts.
+- **Screenshots & User Manual** (Haseeb Ahmad & Rafeeq u Zaman): Step-by-step user guide for each role with annotated screenshots.
 - **Final Report & Live Demo** (All 5 Members): Code freeze on `main`, sample dataset seeded, and final presentation to **Lec Fawad Khan** on **3 Dec 2026**.
 
 ### Exit Criteria

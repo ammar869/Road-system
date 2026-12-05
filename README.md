@@ -22,10 +22,10 @@ A centralized, map-enabled Road Damage Reporting and Repair Prioritization Syste
 
 | S. No | Name | CMS ID | Role | Primary Ownership |
 | :---: | :--- | :---: | :--- | :--- |
-| **1** | **Abdul Mohiz** | `534658` | Database Developer | `supabase/` schema, PostGIS, tables (`users`, `areas`, `reports`, `teams`, `assignments`, `status_history`) |
-| **2** | **Alyan Khan** | `534669` | System Designer | UML diagrams (use-case, class, sequence, deployment), workflows, UI/MapLibre design |
-| **3** | **Ammar Hassan** | `534672` | Testing & Documentation Lead | Test cases, feature validation, screenshots, user guide, final report compilation |
-| **4** | **Haseeb Ahmad** | `510771` | Developer | Flutter screens, MapLibre integration, TypeScript API, priority scoring, task management |
+| **1** | **Abdul Mohiz** | `534658` | API & Backend Developer | `backend/` TypeScript REST API, priority scoring, task management, signed storage URLs |
+| **2** | **Alyan Khan** | `534669` | Database Developer | `supabase/` schema, PostGIS, tables (`users`, `areas`, `reports`, `teams`, `assignments`, `status_history`), RLS |
+| **3** | **Ammar Hassan** | `534672` | UI Designer & Developer | `mobile/` Flutter screens, MapLibre OSM integration, UI & workflow design |
+| **4** | **Haseeb Ahmad** | `510771` | Testing & Documentation Lead | `tests/`, `docs/manual/`, test cases, feature validation, screenshots, user guide, final report |
 | **5** | **Rafeeq u Zaman** | `511043` | Project Analyst | Requirements gathering, stakeholder mapping, acceptance criteria, `shared/` API contracts |
 
 ## Documentation Index

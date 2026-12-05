@@ -1,7 +1,7 @@
 # Part 4: Database — Supabase PostgreSQL & PostGIS
 
 ## 1. Responsibilities
-Designed by the Database Developer (**Abdul Mohiz**), Supabase PostgreSQL (+ PostGIS) stores all RDRPS entities: users, areas, road segments, defect reports, priority assessments, repair teams, assignments, status history, and photo metadata.
+Designed by the Database Developer (**Alyan Khan**), Supabase PostgreSQL (+ PostGIS) stores all RDRPS entities: users, areas, road segments, defect reports, priority assessments, repair teams, assignments, status history, and photo metadata.
 
 ## 2. Entity-Relationship Model
 
