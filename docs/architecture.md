@@ -1,100 +1,106 @@
-# System Architecture Overview
+# System Architecture Overview — RDRPS
 
 ## 1. High-Level Architecture
 
-The Road Management System separates client presentation, map rendering, business logic, relational/geospatial persistence, and binary media storage into clear layers.
+The Road Damage Reporting and Repair Prioritization System (RDRPS) separates client UI, interactive OpenStreetMap rendering, risk-prioritization business logic, relational/geospatial persistence, and binary photo storage into clean layers.
 
 ```mermaid
 flowchart TB
-    subgraph Client["Flutter Application (Android / iOS / Web)"]
-        UI["Role-Based UI (Citizen, Field Crew, Dispatcher)"]
+    subgraph Client["Flutter Application (Mobile & Web)"]
+        UI["Role-Based UI (Citizen, Admin, Supervisor, Repair Team, Planner)"]
         MapSDK["MapLibre SDK"]
-        LocalQueue["Local Offline Queue (SQLite / Hive)"]
+        LocalQueue["Local Offline Draft Queue (Drift)"]
     end
 
     subgraph ExternalMaps["Map & Geo Services"]
         OSM["OpenStreetMap Tile / Vector Server"]
-        Nominatim["OSM Nominatim / Geocoding"]
+        Nominatim["OSM Nominatim / Reverse Geocoding"]
     end
 
     subgraph Backend["TypeScript Backend (Node.js)"]
         API["REST API (Fastify / Express + Zod)"]
-        Workflow["Work Order & Triage Engine"]
-        GeoService["PostGIS Query & Snapping Service"]
+        Priority["Risk-Based Priority Scoring Engine"]
+        Workflow["Assignment & Status State Machine"]
+        GeoService["PostGIS Query & Area Aggregation"]
     end
 
     subgraph Supabase["Supabase Platform"]
         Auth["Supabase Auth (JWT)"]
         PG["PostgreSQL + PostGIS"]
-        Storage["Supabase Storage (Buckets)"]
+        Storage["Supabase Storage (road-media)"]
     end
 
     UI --> MapSDK
     UI --> LocalQueue
-    MapSDK -->|Fetch Map Tiles| OSM
+    MapSDK -->|Fetch OSM Tiles| OSM
     UI -->|Authenticate| Auth
-    UI -->|Upload / Fetch Photos via Signed URLs| Storage
+    UI -->|Signed Photo Upload / Read| Storage
     UI -->|HTTPS JSON + Bearer JWT| API
     API -->|Verify JWT| Auth
-    API -->|Reverse Geocode / Snap| Nominatim
+    API -->|Road Context| Nominatim
+    API --> Priority
     API --> Workflow
     API --> GeoService
+    Priority --> PG
     Workflow --> PG
     GeoService --> PG
 ```
 
-## 2. Core User Roles
+## 2. Stakeholders & System Roles
 
-| Role | Primary Responsibilities | Primary Platform |
+| Stakeholder | System Role Key | Core Responsibilities |
 | :--- | :--- | :--- |
-| **Citizen / Reporter** | Submit geolocated road issue reports (potholes, cracks, flooding, damaged signage), attach photos, track status | Flutter Mobile |
-| **Dispatcher / Admin** | Review incoming reports, deduplicate nearby issues, assign priority, create and dispatch work orders | Flutter Web / Tablet |
-| **Field Crew** | View assigned work orders on map, navigate to site, update repair progress, upload before/after proof photos | Flutter Mobile |
-| **Road Inspector** | Conduct scheduled road condition audits, score road segments, close verified repairs | Flutter Mobile / Tablet |
+| **Citizens / Commuters** | `citizen` | Submit road defect reports (road name, area, description, severity, optional photo, map pin) and track status by unique report ID |
+| **Municipal Administrator** | `admin` | Verify reports, adjust severity, manage users & areas, review priority scores, mark duplicates/rejected, and generate reports |
+| **Road Maintenance Supervisor** | `supervisor` | Review prioritized cases, assign tasks to repair teams, set target dates, flag delayed tasks, and monitor workload |
+| **Repair Team Members** | `crew` | View assigned tasks, update progress (`Assigned` -> `In Progress` -> `Completed`), record completion notes and proof photos |
+| **Planning / Management Staff** | `planner` | View area-wise maintenance dashboards, recurring defect hotspots, and service performance summaries |
 
-## 3. End-to-End Request Flows
+## 3. Core End-to-End Workflows
 
-### 3.1 Defect Report Submission Flow
+### 3.1 Reporting & Risk Prioritization Flow
 
 ```mermaid
 sequenceDiagram
-    actor User as Citizen (Flutter)
+    actor Citizen
     participant Auth as Supabase Auth
     participant API as TypeScript Backend
     participant Storage as Supabase Storage
     participant DB as Supabase PostgreSQL
 
-    User->>Auth: Sign in (Email / OTP / OAuth)
-    Auth-->>User: Access JWT
-    User->>User: Capture photo + GPS coords + MapLibre pin
-    User->>API: POST /api/v1/uploads/sign (file metadata)
-    API->>Storage: Create signed upload URL
-    Storage-->>API: Signed URL + object path
-    API-->>User: Signed URL + object path
-    User->>Storage: PUT compressed JPEG image
-    User->>API: POST /api/v1/reports (category, severity, lat, lng, imagePath)
-    API->>DB: Check nearby duplicates via PostGIS ST_DWithin
-    API->>DB: Insert road_report + audit log
-    DB-->>API: Created report record
-    API-->>User: 201 Created (report ID & status)
+    Citizen->>Auth: Sign in (Email / OTP)
+    Auth-->>Citizen: Access JWT
+    Citizen->>Citizen: Enter road name, area, description, severity + pick MapLibre pin
+    opt Optional Photo Attached
+        Citizen->>API: POST /api/v1/uploads/sign
+        API->>Storage: Create signed upload URL
+        Storage-->>API: Signed URL + path
+        API-->>Citizen: Signed URL + path
+        Citizen->>Storage: PUT compressed image
+    end
+    Citizen->>API: POST /api/v1/reports
+    API->>DB: Check nearby duplicates via PostGIS ST_DWithin (25m)
+    API->>API: Calculate initial Priority Score (severity + area traffic + safety risk)
+    API->>DB: Insert road_report + status_history (Pending Review)
+    DB-->>API: Unique Report ID + Record
+    API-->>Citizen: 201 Created (Report ID, status, priority)
 ```
 
 ### 3.2 Authentication & Authorization Boundary
-1. **Authentication**: Handled by Supabase Auth. Clients sign in directly using the Supabase Flutter SDK and receive a short-lived JWT containing `sub` (user ID) and custom `app_metadata.role`.
-2. **Backend Verification**: The TypeScript API validates the `Authorization: Bearer <jwt>` header against Supabase's JWT secret / JWKS endpoint on every protected route.
-3. **Database Enforcement**: PostgreSQL Row-Level Security (RLS) acts as a second defense layer if direct Supabase client reads (e.g., Realtime subscriptions) are enabled. Write mutations requiring state-machine validation (e.g., closing a work order) go strictly through the TypeScript backend.
+1. **Authentication**: Supabase Auth issues signed JWTs containing user identity (`sub`) and role metadata (`citizen`, `admin`, `supervisor`, `crew`, `planner`).
+2. **Backend Enforcement**: Every protected route in the TypeScript API verifies the `Authorization: Bearer <jwt>` token and enforces role permissions.
+3. **Database Protection**: PostgreSQL Row-Level Security (RLS) restricts direct read access, while all state transitions, priority calculations, and assignments flow through the TypeScript API.
 
-## 4. Key Architectural Decisions
+## 4. Risk-Based Repair Prioritization Overview
+To help authorities address urgent defects first despite limited budgets and teams, RDRPS computes a transparent **Priority Score (0–100)** from configurable risk weights:
+- **Defect Severity** (reported & admin-verified: `Low`, `Medium`, `High`, `Critical`)
+- **Road / Traffic Importance** (highway, arterial, collector, or local/residential weight from `areas` / `road_segments`)
+- **Safety Risk Factor** (e.g., hazard near schools/hospitals, flooding, or high pedestrian/cyclist exposure)
+- **Age / Confirmation Boost** (duplicate confirmations or overdue days)
 
-- **TypeScript Backend over Pure BaaS**: Business logic such as duplicate-report clustering (`ST_DWithin`), work-order SLA calculation, state-machine validation, and signed URL issuance lives in TypeScript rather than scattered database triggers or client code.
-- **PostGIS for Spatial Integrity**: All coordinates use `GEOGRAPHY(Point, 4326)` or `GEOMETRY(LineString, 4326)` so distance queries (meters), bounding-box viewport loading, and road-segment matching execute natively in PostgreSQL.
-- **MapLibre + OSM Independence**: Decoupling the map renderer (MapLibre) from proprietary map SDKs avoids per-seat licensing lock-in and lets the app swap tile providers or serve self-hosted OSM vector tiles later.
+The resulting score maps to four priority tiers: **Critical** (`80–100`), **High** (`60–79`), **Medium** (`35–59`), and **Low** (`0–34`).
 
-## 5. Non-Functional Targets
-
-| Attribute | Target |
-| :--- | :--- |
-| **Map Viewport Load** | < 500 ms for up to 1,000 clustered markers within bounding box |
-| **Photo Upload Size** | Client-compressed to <= 800 KB per photo before upload |
-| **API Availability** | Stateless TypeScript service ready for horizontal scaling behind TLS |
-| **Offline Resilience** | Field crew & citizen drafts stored locally and synced when connectivity returns |
+## 5. Key Architectural Decisions
+- **Manual + Map Hybrid Location**: Supports both MapLibre GPS pinning and manual road/area entry so the prototype works reliably even without live sensor hardware or perfect GPS fixes.
+- **TypeScript Domain Layer**: Centralizes the prioritization formula, assignment rules, delayed-task flagging, and area-wise summaries in strongly typed services.
+- **PostGIS Spatial Readiness**: Stores optional/pinned coordinates as `GEOGRAPHY(Point, 4326)` for clustering and duplicate detection while keeping `area_id` and `road_name` first-class fields for structured area reporting.

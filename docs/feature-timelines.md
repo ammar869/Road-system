@@ -1,100 +1,68 @@
-# Feature Timelines & Sprint Schedule
+# Feature Timelines & PBL Schedule (RDRPS)
 
-This document breaks down every feature across a **12-week (6 two-week sprints)** execution timeline, detailing ownership across layers, dependencies, and MVP vs. post-MVP prioritization.
+This document maps all **24 RDRPS features** across the **MCS, NUST Software Construction PBL schedule (20 Oct – 3 Dec 2026)**, showing owner assignments across the 5 group members, dependencies, and MVP cut-lines.
 
-## 1. Visual 12-Week Roadmap
+## 1. PBL Gantt Timeline (20 Oct – 3 Dec 2026)
+
+| Activity | Dates | Primary Owner(s) | 20–29 Oct | 30 Oct–5 Nov | 6–14 Nov | 15–21 Nov | 22–28 Nov | 29 Nov–3 Dec |
+| :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Inception & Proposal** | 20–29 Oct | Rafeeq u Zaman, All | ● | | | | | |
+| **Requirements & Stack Alignment** | 30 Oct–5 Nov | Rafeeq u Zaman, Haseeb Ahmad | | ● | | | | |
+| **UML Analysis & System Design** | 6–20 Nov | Alyan Khan | | ● | ● | ● | | |
+| **Database & Interface Design** | 6–27 Nov | Abdul Mohiz, Alyan Khan | | | ● | ● | ● | |
+| **TS Backend + Flutter/MapLibre Implementation** | 10 Nov–1 Dec | Haseeb Ahmad, Abdul Mohiz | | | ● | ● | ● | ● |
+| **Testing, Screenshots & User Manual** | 25 Nov–2 Dec | Ammar Hassan | | | | | ● | ● |
+| **Final Report & PBL Demo** | 1–3 Dec | All 5 Members | | | | | | ● |
 
 ```mermaid
 flowchart TD
-    S1["Sprint 1 (Weeks 1-2): Foundation, Auth, PostGIS Schema, MapLibre Base"]
-    S2["Sprint 2 (Weeks 3-4): Photo Compression, Signed Uploads, Report Submission, GeoJSON Map Feed"]
-    S3["Sprint 3 (Weeks 5-6): Duplicate Proximity, My Reports, Admin Triage Inbox, Work Order Creation"]
-    S4["Sprint 4 (Weeks 7-8): Crew Dispatch UI, After-Repair Proof, Inspector Verification, Audit Logs"]
-    S5["Sprint 5 (Weeks 9-10): OSM Road Snapping, Condition Score Layer, Analytics KPIs, Offline Queue"]
-    S6["Sprint 6 (Weeks 11-12): Notifications, Security/RLS Audit, Load & E2E Tests, Production Deploy"]
+    W1["20 Oct - 5 Nov: Proposal, Requirements, Git & Supabase Setup"]
+    W2["6 - 14 Nov: UML Diagrams, PostGIS Schema DDL, TS & Flutter Skeletons"]
+    W3["15 - 21 Nov: Report Submission, Priority Formula, MapLibre OSM Pins"]
+    W4["22 - 28 Nov: Admin Verify, Team Assignment, Crew Updates, Area Dashboard"]
+    W5["29 Nov - 3 Dec: QA Test Suite, Screenshots, User Guide & Final Demo"]
 
-    S1 --> S2 --> S3 --> S4 --> S5 --> S6
+    W1 --> W2 --> W3 --> W4 --> W5
 ```
 
 ---
 
 ## 2. Feature-by-Feature Timeline Matrix
 
-| ID | Feature | Layer(s) | Phase | Target Window | Priority | Depends On |
+| ID | Feature | Layer(s) | Owner(s) | Target Window | Priority | Depends On |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **F-01** | Monorepo, CI, Env & Secret Management | All | Phase 0 | Week 1 | P0 (MVP) | — |
-| **F-02** | Supabase Auth (Email/OTP) & JWT Middleware | Flutter, TS, Supabase | Phase 0 | Week 1–2 | P0 (MVP) | F-01 |
-| **F-03** | PostGIS Schema, Indexes & Initial Migrations | Supabase DB | Phase 0 | Week 1–2 | P0 (MVP) | F-01 |
-| **F-04** | MapLibre SDK + OSM Base Map & GPS Centering | Flutter, MapLibre/OSM | Phase 0 | Week 2 | P0 (MVP) | F-01 |
-| **F-05** | Client Photo Capture & JPEG Compression | Flutter | Phase 1 | Week 3 | P0 (MVP) | F-01 |
-| **F-06** | Signed Upload/Download URL Service | TS, Supabase Storage | Phase 1 | Week 3 | P0 (MVP) | F-02, F-03 |
-| **F-07** | Defect Report Creation Wizard & API | Flutter, TS, DB | Phase 1 | Week 3–4 | P0 (MVP) | F-04, F-05, F-06 |
-| **F-08** | Bounding-Box GeoJSON Feed & Map Clustering | Flutter, MapLibre, TS | Phase 1 | Week 4–5 | P0 (MVP) | F-03, F-04, F-07 |
-| **F-09** | 25m Duplicate Proximity Check (`ST_DWithin`) | TS, PostGIS | Phase 1 | Week 5 | P0 (MVP) | F-07 |
-| **F-10** | Citizen "My Reports" & Status Timeline | Flutter, TS | Phase 1 | Week 5 | P0 (MVP) | F-07 |
-| **F-11** | Admin Triage Inbox (Verify / Reject / Merge) | Flutter, TS, DB | Phase 2 | Week 6 | P0 (MVP) | F-09 |
-| **F-12** | Work Order Creation & Crew Assignment | Flutter, TS, DB | Phase 2 | Week 6–7 | P0 (MVP) | F-11 |
-| **F-13** | Field Crew Work Order Map & Queue | Flutter, MapLibre, TS | Phase 2 | Week 7 | P0 (MVP) | F-12 |
-| **F-14** | Repair Execution & Mandatory After-Photo Proof | Flutter, TS, Storage | Phase 2 | Week 7–8 | P0 (MVP) | F-06, F-13 |
-| **F-15** | Inspector Verification & Auto-Resolve Reports | Flutter, TS, DB | Phase 2 | Week 8 | P0 (MVP) | F-14 |
-| **F-16** | Immutable Audit Trail (`audit_logs`) | TS, DB | Phase 2 | Week 8 | P1 | F-12 |
-| **F-17** | OSM Road Segment Import & `ST_ClosestPoint` Snapping | TS, PostGIS, OSM | Phase 3 | Week 9 | P1 | F-03 |
-| **F-18** | Road Condition LineString Overlay & Heatmap | MapLibre, TS | Phase 3 | Week 9–10 | P1 | F-08, F-17 |
-| **F-19** | Operational Analytics & SLA Dashboard | Flutter, TS, DB | Phase 3 | Week 10 | P1 | F-15 |
-| **F-20** | Offline Draft Queue & Auto-Sync Worker | Flutter (Drift) | Phase 3 | Week 10 | P1 | F-07, F-14 |
-| **F-21** | Status Push / In-App Notifications | Flutter, TS, Supabase | Phase 4 | Week 11 | P2 | F-15 |
-| **F-22** | RLS Audit, Rate Limiting & Orphan Media Cron | TS, Supabase | Phase 4 | Week 11 | P0 (Launch) | F-06, F-15 |
-| **F-23** | Integration, Spatial Load & E2E Tests | All | Phase 4 | Week 11–12 | P0 (Launch) | All Core |
-| **F-24** | Production Deployment, Monitoring & Store Build | All | Phase 4 | Week 12 | P0 (Launch) | F-22, F-23 |
+| **F-01** | Git Repo, `.gitignore`, Docs & Workspace Structure | Repo / Docs | Haseeb Ahmad, Rafeeq | 20 Oct–5 Nov | P0 (MVP) | — |
+| **F-02** | Requirements Spec & Shared API Contracts | `docs/`, `shared/` | Rafeeq u Zaman | 30 Oct–5 Nov | P0 (MVP) | F-01 |
+| **F-03** | UML Diagrams (Use-Case, Class, Sequence, Deployment) | `docs/diagrams/` | Alyan Khan | 6–20 Nov | P0 (PBL) | F-02 |
+| **F-04** | Supabase Auth & JWT Role Middleware | Flutter, TS, Supabase | Haseeb Ahmad, Abdul Mohiz | 10–14 Nov | P0 (MVP) | F-01 |
+| **F-05** | PostgreSQL + PostGIS Schema (`areas`, `reports`, `teams`, `assignments`, `status_history`) | `supabase/` | Abdul Mohiz | 6–15 Nov | P0 (MVP) | F-02 |
+| **F-06** | Seed Data (`areas`, sample `repair_teams`, demo reports) | `supabase/seed.sql` | Abdul Mohiz | 15–18 Nov | P0 (MVP) | F-05 |
+| **F-07** | MapLibre SDK + OpenStreetMap Base Map & Pin Picker | Flutter, MapLibre | Haseeb Ahmad, Alyan Khan | 12–18 Nov | P0 (MVP) | F-04 |
+| **F-08** | Optional Photo Capture, Compression & Signed Storage Upload | Flutter, TS, Storage | Haseeb Ahmad | 15–19 Nov | P0 (MVP) | F-04, F-05 |
+| **F-09** | Road Damage Reporting Form & Unique `RDR-2026-XXXX` ID | Flutter, TS, DB | Haseeb Ahmad | 15–21 Nov | P0 (MVP) | F-05, F-07, F-08 |
+| **F-10** | 25m Duplicate Proximity Check (`ST_DWithin`) | TS, PostGIS | Haseeb Ahmad, Abdul Mohiz | 18–21 Nov | P0 (MVP) | F-09 |
+| **F-11** | Risk-Based Priority Scoring Engine (`0.45*S + 0.30*T + 0.25*R`) | TS Backend | Haseeb Ahmad | 18–22 Nov | P0 (MVP) | F-05, F-09 |
+| **F-12** | GeoJSON Map Feed (`bbox`) & Severity Clustering | Flutter, MapLibre, TS | Haseeb Ahmad | 19–24 Nov | P0 (MVP) | F-07, F-09 |
+| **F-13** | Citizen "My Reports" & Status Stepper | Flutter, TS | Haseeb Ahmad | 20–24 Nov | P0 (MVP) | F-09 |
+| **F-14** | Admin Verification Queue (Confirm/Adjust Severity, Reject/Duplicate) | Flutter, TS, DB | Haseeb Ahmad, Abdul Mohiz | 21–25 Nov | P0 (MVP) | F-10, F-11 |
+| **F-15** | Supervisor Repair Team Assignment & Target Date | Flutter, TS, DB | Haseeb Ahmad | 22–27 Nov | P0 (MVP) | F-14 |
+| **F-16** | Repair Team Task View & Progress Status Updates | Flutter, TS, DB | Haseeb Ahmad | 24–28 Nov | P0 (MVP) | F-15 |
+| **F-17** | Delayed Task Flagging (`target_date < TODAY`) | TS, Flutter | Haseeb Ahmad | 25–28 Nov | P0 (MVP) | F-15 |
+| **F-18** | Status Transition History (`status_history`) | TS, DB | Abdul Mohiz, Haseeb Ahmad | 24–28 Nov | P0 (MVP) | F-05, F-16 |
+| **F-19** | Area-Wise Maintenance Summary Dashboard | Flutter, TS, DB | Haseeb Ahmad, Abdul Mohiz | 26–30 Nov | P0 (MVP) | F-14, F-16 |
+| **F-20** | Documented Test Cases & Validation Execution | `tests/`, `docs/` | Ammar Hassan | 25 Nov–2 Dec | P0 (PBL) | F-09..F-19 |
+| **F-21** | Screenshots, User Manual & Final PBL Report | `docs/` | Ammar Hassan, Rafeeq | 27 Nov–2 Dec | P0 (PBL) | F-20 |
+| **F-22** | Final Integration, Bug Fixes & Demo Dry Run | All | All 5 Members | 1–3 Dec | P0 (PBL) | F-20, F-21 |
+| **F-23** | OSM Road-Segment `ST_ClosestPoint` Snapping & Condition Layer | TS, PostGIS, MapLibre | Post-PBL (v1.1) | After 3 Dec | P2 (Stretch) | F-12 |
+| **F-24** | Offline Draft Queue & Automated Citizen Notifications | Flutter, TS | Post-PBL (v1.1) | After 3 Dec | P2 (Stretch) | F-13, F-16 |
 
 ---
 
-## 3. Sprint-by-Sprint Breakdown
+## 3. PBL Evaluation Checklist (Due 3 Dec 2026)
 
-### Sprint 1 (Weeks 1–2): Platform Skeleton
-- **Week 1**: Repo structure, Docker/local PostgreSQL or Supabase dev project, TypeScript Fastify/Express setup, Zod config, Flutter project with Riverpod + `go_router`.
-- **Week 2**: Supabase Auth integration, `profiles` + `road_reports` PostGIS tables, MapLibre rendering OSM tiles with live GPS location button.
-- **Milestone 1 Demo**: Sign in on Flutter, view live OSM map, verify JWT round-trip to TypeScript API.
-
-### Sprint 2 (Weeks 3–4): Capture & Map Visualization
-- **Week 3**: `POST /uploads/sign` endpoint, `road-media` bucket setup, Flutter camera picker + image compressor, Report Wizard UI.
-- **Week 4**: `POST /reports` persistence, `GET /map/reports?bbox=...` GeoJSON endpoint, MapLibre GeoJSON source with cluster circles and severity pin icons.
-- **Milestone 2 Demo**: Submit a pothole report with photo from phone and see it clustered on the map.
-
-### Sprint 3 (Weeks 5–6): Deduplication & Triage
-- **Week 5**: PostGIS 25m duplicate suggestion query, Citizen "My Reports" list & photo detail screen, map category/status filter chips.
-- **Week 6**: Admin/Dispatcher triage view (merge duplicate, reject spam, promote to Work Order), Work Order creation API.
-- **Milestone 3 Demo**: Dispatcher merges two nearby pothole reports into a single Work Order.
-
-### Sprint 4 (Weeks 7–8): Field Crew & Closure Loop
-- **Week 7**: Crew role navigation, assigned work order list/map, site check-in and `in_progress` transition.
-- **Week 8**: Mandatory after-repair photo upload on `completed`, Inspector `verified` / `reopened` actions, automatic `road_reports` -> `resolved` cascade, `audit_logs` recording.
-- **Milestone 4 Demo**: End-to-end repair lifecycle from citizen submission to inspector sign-off.
-
-### Sprint 5 (Weeks 9–10): Geospatial Intelligence & Offline
-- **Week 9**: Import local OSM roads into `road_segments`, auto-snap reports to nearest road name/segment, render road condition `LineString` overlay on MapLibre.
-- **Week 10**: Admin analytics endpoints & charts (open issues, MTTR, SLA breaches), Flutter Drift offline queue for poor-signal field areas.
-- **Milestone 5 Demo**: Create report in airplane mode, reconnect to sync, and view updated road segment & SLA dashboard.
-
-### Sprint 6 (Weeks 11–12): Hardening & Release
-- **Week 11**: Notifications on status changes, RLS verification, API rate limiting, orphan storage cleanup job, PostGIS `EXPLAIN ANALYZE` tuning.
-- **Week 12**: Automated API + Flutter integration tests, production TypeScript deployment, OSM tile/PMTiles CDN setup, Android release build & documentation handoff.
-- **Milestone 6 Demo**: Production-ready release candidate with test report.
-
----
-
-## 4. Critical Path & Risk Buffers
-
-| Risk Area | Impact on Timeline | Mitigation |
-| :--- | :--- | :--- |
-| **OSM Public Tile Rate Limits** | Map tiles throttled during testing/demo | Switch early (Sprint 1/2) to Protomaps/PMTiles or OpenFreeMap vector style instead of `tile.openstreetmap.org` |
-| **MapLibre Native Build Issues (Android/iOS)** | Delays Sprint 1–2 mobile builds | Pin compatible `maplibre_gl` & Flutter SDK versions in Week 1 and verify physical device builds early |
-| **GPS Drift / Inaccurate Pins** | Wrong road segment linkage | Always allow manual pin drag on MapLibre + 30m `ST_ClosestPoint` snapping on backend |
-| **Offline Image Sync Conflicts** | Duplicate uploads on flaky networks | Generate client-side idempotency key (`client_report_id` UUID) on each draft report |
-
----
-
-## 5. MVP Cut-Line (If Schedule Tightens)
-If the project needs to ship in **8 weeks** instead of 12 (e.g., for an academic capstone deadline):
-- **Keep (Must-Have MVP)**: Phases 0, 1, and 2 (`F-01` through `F-16`) + basic security hardening (`F-22`).
-- **Defer to v1.1**: Road-segment condition scoring (`F-17`, `F-18`), full offline sync (`F-20`), and push notifications (`F-21`).
+Every milestone aligns directly with Section 12 of the RDRPS proposal:
+1. Submit a road damage report and receive a unique `RDR-2026-XXXX` ID (`F-09`).
+2. Store location (area, road name, optional MapLibre pin) and severity, and verify via Admin (`F-14`).
+3. Calculate the risk priority score consistently from severity, traffic importance, and safety risk (`F-11`).
+4. Assign a repair team with target date and update status through completion (`F-15`, `F-16`).
+5. Display accurate area-wise counts for open, prioritized, delayed, and completed reports (`F-19`).

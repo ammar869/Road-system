@@ -1,45 +1,42 @@
 # Part 3: Backend — TypeScript API Service
 
 ## 1. Responsibilities
-The TypeScript backend enforces all domain rules, geospatial workflows, authorization checks, and external integrations between Flutter clients and Supabase.
+The TypeScript backend implements RDRPS business rules, input validation, transparent risk-based priority scoring, assignment management, area-wise maintenance reporting, and spatial queries.
 
 Key responsibilities:
-- Validate incoming Supabase JWTs and enforce role-based access control (RBAC).
-- Validate request payloads using strict runtime schemas (`zod`).
-- Execute spatial queries against Supabase PostgreSQL + PostGIS (bounding box queries, duplicate detection, road snapping).
-- Manage the lifecycle state machines for `RoadReport` and `WorkOrder`.
-- Issue short-lived signed upload/download URLs for Supabase Storage.
-- Emit audit logs for every status or assignment change.
+- Verify Supabase JWTs and enforce RBAC (`citizen`, `admin`, `supervisor`, `crew`, `planner`).
+- Generate human-friendly unique report IDs (`RDR-2026-XXXX`).
+- Compute transparent **Priority Scores** (`Critical`, `High`, `Medium`, `Low`).
+- Enforce the RDRPS status state machine and log every change to `status_history`.
+- Flag delayed repair assignments (`target_date < CURRENT_DATE` and status not `completed`).
+- Aggregate **Area-Wise Maintenance Reports** (counts by area, severity, priority, status, and team workload).
 
-## 2. Recommended Tech Stack & Project Structure
+## 2. Tech Stack & Project Structure
 
 - **Runtime**: Node.js 22 LTS + TypeScript 5.x (strict mode)
-- **Web Framework**: Fastify (high throughput, built-in schema hooks) or Express
-- **Validation**: `zod`
-- **Database Client**: `pg` / `postgres.js` (for raw PostGIS SQL) or Drizzle ORM + raw SQL helpers for spatial functions
-- **Supabase Admin SDK**: `@supabase/supabase-js` (service role key, strictly server-side, for signed storage URLs & auth verification)
+- **Framework**: Fastify (or Express) + `zod` request validation
+- **Database**: `pg` / `postgres.js` for parameterized SQL & PostGIS queries
+- **Storage / Auth**: `@supabase/supabase-js` (server-side service role for signed storage URLs)
 
 ```text
 backend/
 ├── src/
 │   ├── server.ts
 │   ├── app.ts
-│   ├── config/
-│   │   └── env.ts               # Validated environment variables
+│   ├── config/env.ts
 │   ├── middleware/
 │   │   ├── auth.ts              # Supabase JWT verification
-│   │   └── requireRole.ts       # RBAC guard (citizen, crew, inspector, admin)
+│   │   └── requireRole.ts       # Role guard
 │   ├── modules/
 │   │   ├── reports/             # Report CRUD, duplicate check, GeoJSON feed
-│   │   ├── work-orders/         # Triage, crew assignment, state transitions
-│   │   ├── roads/               # Road segments, condition scoring, snapping
-│   │   ├── uploads/             # Signed URL generation & photo metadata
-│   │   └── analytics/           # SLA metrics, district heatmaps, KPIs
-│   ├── db/
-│   │   └── pool.ts              # PostgreSQL connection pool
+│   │   ├── prioritization/      # Rule-based risk score calculator & config
+│   │   ├── assignments/         # Team assignment, progress updates, delay flags
+│   │   ├── areas/               # Area management & area-wise summary reports
+│   │   └── uploads/             # Signed Supabase Storage URLs
 │   └── utils/
-│       ├── errors.ts            # Standardized RFC-7807 / JSON error responses
-│       └── geojson.ts           # PostGIS row -> GeoJSON FeatureCollection mapper
+│       ├── errors.ts
+│       └── geojson.ts
+├── tests/                       # Vitest + Supertest integration tests
 ├── package.json
 └── tsconfig.json
 ```
@@ -48,30 +45,43 @@ backend/
 
 | Method | Endpoint | Allowed Roles | Purpose |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/health` | Public | Liveness & DB connectivity check |
-| `POST` | `/uploads/sign` | Authenticated | Request signed Supabase Storage upload URL |
-| `GET` | `/map/reports` | Authenticated | Fetch GeoJSON `FeatureCollection` within `bbox` & filters |
-| `POST` | `/reports` | Citizen, Inspector, Admin | Create defect report + run 25m duplicate proximity check |
-| `GET` | `/reports/:id` | Authenticated | Fetch full report details, photo URLs, and history |
-| `PATCH` | `/reports/:id/triage` | Admin | Verify, mark duplicate (`duplicate_of_id`), or reject report |
-| `POST` | `/work-orders` | Admin | Create work order from one or more verified reports |
-| `GET` | `/work-orders` | Crew, Admin, Inspector | List work orders (crews see assigned; admins see all) |
-| `PATCH` | `/work-orders/:id/status` | Crew, Admin, Inspector | Transition status (`assigned` -> `in_progress` -> `completed` -> `verified`) |
-| `GET` | `/roads/segments` | Authenticated | GeoJSON of road segments with condition index |
-| `GET` | `/analytics/summary` | Admin, Inspector | Open defects by severity, average resolution time, SLA compliance |
+| `GET` | `/health` | Public | Health & PostgreSQL connectivity check |
+| `POST` | `/uploads/sign` | Authenticated | Issue signed upload URL for optional damage or repair proof photo |
+| `GET` | `/areas` | Authenticated | List areas with traffic importance metadata |
+| `GET` | `/map/reports` | Authenticated | GeoJSON `FeatureCollection` within map `bbox` & filters |
+| `POST` | `/reports` | Citizen, Admin, Supervisor | Create report (`Pending Review`), run 25m duplicate check, compute initial priority |
+| `GET` | `/reports` | Authenticated | Filterable list of reports (by area, status, priority, severity, or `mine=true`) |
+| `GET` | `/reports/:id` | Authenticated | Full report details, priority breakdown, assignment, photos, and `status_history` |
+| `PATCH` | `/reports/:id/verify` | Admin | Confirm/adjust `verified_severity`, set `safety_risk_level`, recalculate score, mark `Verified` or `Rejected / Duplicate` |
+| `POST` | `/assignments` | Admin, Supervisor | Assign a `Verified` report to a `repair_team` with `target_date` & notes (moves report to `Assigned`) |
+| `GET` | `/assignments` | Supervisor, Admin, Crew | View assignments (crews see their team's tasks), including `is_delayed` flag |
+| `PATCH` | `/assignments/:id/status` | Crew, Supervisor, Admin | Update progress (`in_progress` -> `completed`) with notes & optional proof photo |
+| `GET` | `/analytics/areas` | Admin, Supervisor, Planner | Area-wise maintenance report: open/completed counts, high-priority hotspots, team workload, delayed count |
 
-## 4. State Machines
+## 4. Risk-Based Repair Prioritization Formula
 
-### 4.1 Report Lifecycle
-`submitted` -> `under_review` -> `verified` (or `duplicate` / `rejected`) -> `scheduled` -> `resolved`
+The prototype calculates a transparent `0–100` score using configurable weights (documented for authority review):
 
-### 4.2 Work Order Lifecycle
-`open` -> `assigned` -> `in_progress` -> `completed` (requires >= 1 after-photo) -> `verified` (closed by Inspector/Admin) or `reopened`
+$$\text{Priority Score} = (0.45 \times S) + (0.30 \times T) + (0.25 \times R)$$
 
-Invalid transitions (e.g., a Citizen attempting to mark a Work Order `verified`, or a Crew marking `completed` without an after-photo) return `409 Conflict` or `403 Forbidden`.
+Where each factor is normalized to `0–100`:
+- **$S$ (Severity Score)**: `Low = 25`, `Medium = 50`, `High = 75`, `Critical = 100` (uses `verified_severity` once verified, otherwise `reporter_severity`).
+- **$T$ (Traffic Importance)**: Area/road traffic tier `1–5` mapped to `20, 40, 60, 80, 100`.
+- **$R$ (Safety Risk Factor)**: Hazard exposure level `1–5` (e.g., near schools/hospitals/intersections or severe motorcycle hazard) mapped to `20, 40, 60, 80, 100`.
 
-## 5. Duplicate Detection & Road Snapping Logic
-1. When `POST /reports` receives `(lat, lng, category)`:
-   - Query `road_reports` using `ST_DWithin(location, ST_SetSRID(ST_MakePoint($lng, $lat), 4326)::geography, 25)` where `status NOT IN ('resolved', 'rejected')` and `category = $category`.
-   - If matches exist, attach `possible_duplicate_ids` to the response/admin triage view (or increment `upvotes` / `confirmation_count` if confirmed by the user).
-2. Simultaneously query `road_segments` for the nearest road within 30m (`ST_DWithin`) to auto-populate `road_segment_id` and `road_name`.
+### Score-to-Category Mapping
+- `80 – 100` -> **Critical**
+- `60 – 79` -> **High**
+- `35 – 59` -> **Medium**
+- `0 – 34` -> **Low**
+
+## 5. Report Status State Machine
+
+```text
+Pending Review ──► Verified ──► Assigned ──► In Progress ──► Completed
+      │               │
+      └───────────────┴──► Rejected / Duplicate
+```
+
+- Invalid transitions (e.g., assigning a `Pending Review` report before verification, or a Citizen attempting to mark a report `Completed`) return `409 Conflict` or `403 Forbidden`.
+- Every valid transition appends an immutable row to `status_history`.

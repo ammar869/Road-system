@@ -1,80 +1,78 @@
 # Part 1: Frontend — Flutter Application
 
 ## 1. Responsibilities
-The Flutter application serves as the single client codebase for Citizens, Field Crews, and Dispatchers/Admins across Android, iOS, and Web.
+The Flutter application provides a unified, responsive interface for mobile (Android/iOS) and desktop/browser screens across all five RDRPS stakeholder roles.
 
 Key responsibilities:
 - Authenticate users via `supabase_flutter`.
-- Render interactive road maps and overlays using MapLibre (`maplibre_gl`).
-- Capture defect photos, compress images locally, and attach GPS coordinates.
-- Support role-adaptive navigation and workflows.
-- Queue draft reports and field updates offline when cellular coverage is poor.
+- Render interactive OpenStreetMap views and defect pins via MapLibre (`maplibre_gl`), while also supporting manual road name and area entry so reports never depend exclusively on live GPS.
+- Capture and compress optional defect or repair-proof photos.
+- Display transparent priority scores, status timelines, assignment controls, and area-wise maintenance dashboards.
 
 ## 2. Recommended Flutter Module Structure
 
 ```text
-lib/
+mobile/lib/
 ├── main.dart
 ├── app/
-│   ├── router.dart              # Role-aware routing (go_router)
-│   ├── theme.dart               # Design tokens & status color palette
-│   └── providers.dart           # Dependency injection (Riverpod)
+│   ├── router.dart              # Role-aware routes (go_router)
+│   ├── theme.dart               # Severity & priority color tokens
+│   └── providers.dart           # Riverpod dependency injection
 ├── core/
 │   ├── network/
-│   │   ├── api_client.dart      # Dio HTTP client with Supabase JWT interceptor
-│   │   └── connectivity.dart    # Network state listener
+│   │   ├── api_client.dart      # Dio client with Supabase JWT interceptor
+│   │   └── connectivity.dart    # Network listener
 │   ├── storage/
-│   │   └── offline_queue.dart   # Local SQLite/Drift store for pending reports
+│   │   └── offline_queue.dart   # Drift local queue for offline drafts
 │   └── utils/
 │       ├── image_compressor.dart
 │       └── location_service.dart
 ├── features/
-│   ├── auth/                    # Login, registration, role hydration
-│   ├── map/                     # MapLibre controller, filters, marker sheets
-│   ├── reports/                 # Report creation wizard, list, detail timeline
-│   ├── work_orders/             # Crew task list, status updates, proof capture
-│   └── admin_dashboard/         # Triage queue, assignment modal, SLA alerts
+│   ├── auth/                    # Sign-in, registration, role hydration
+│   ├── map/                     # MapLibre OSM view, clusters, pin picker
+│   ├── reports/                 # Report submission wizard, My Reports, detail timeline
+│   ├── admin_triage/            # Verify severity, safety risk, reject/duplicate
+│   ├── assignments/             # Supervisor dispatch + Crew task updates & delay alerts
+│   └── analytics/               # Area-wise maintenance summary dashboard
 └── shared/
-    └── widgets/                 # Status badges, photo viewer, loading states
+    └── widgets/                 # Priority badge, status stepper, photo viewer
 ```
 
 ## 3. Key Packages
 
 | Capability | Package | Purpose |
 | :--- | :--- | :--- |
-| **Map Rendering** | `maplibre_gl` | Native OpenGL/Metal map rendering with GeoJSON sources |
-| **State Management** | `flutter_riverpod` | Predictable async state, caching, and role-based provider scoping |
-| **Navigation** | `go_router` | Deep links to reports/work orders and role-guarded routes |
-| **HTTP Client** | `dio` | Interceptors for attaching Bearer JWT and retry/backoff |
-| **Auth & Realtime** | `supabase_flutter` | Auth session persistence and optional status updates |
-| **Location** | `geolocator` | High-accuracy GPS fix for defect pinning and crew check-in |
-| **Camera & Compression** | `image_picker`, `flutter_image_compress` | Capture photos and resize to max 1600px / <= 800 KB |
-| **Offline Persistence** | `drift` (or `hive_ce`) | Local storage for un-synced report drafts and crew updates |
+| **Map Rendering** | `maplibre_gl` | OpenStreetMap rendering, GeoJSON sources, clustering, pin picking |
+| **State Management** | `flutter_riverpod` | Async state, filtering, and role-based UI scoping |
+| **Navigation** | `go_router` | Deep links to report IDs (`RDR-2026-XXXX`) and role guards |
+| **HTTP Client** | `dio` | JWT injection and error handling against TypeScript API |
+| **Auth** | `supabase_flutter` | Supabase authentication & session management |
+| **Location** | `geolocator` | Optional GPS pre-fill (fallback to manual area/road input) |
+| **Media** | `image_picker`, `flutter_image_compress` | Optional photo capture compressed to `<= 800 KB` |
+| **Offline Persistence** | `drift` | Local draft queue for areas with poor connectivity |
 
 ## 4. Role-Based UI Flows
 
-### 4.1 Citizen Flow
-1. **Map Home**: Displays nearby reported issues clustered by density and filtered by status (`Open`, `In Progress`, `Resolved`).
-2. **Report Defect Wizard**:
-   - Step 1: Capture or select 1–3 photos.
-   - Step 2: Confirm pin location on MapLibre (defaults to current GPS, draggable to exact road spot).
-   - Step 3: Select category (`Pothole`, `Surface Crack`, `Drainage/Flooding`, `Damaged Sign`, `Road Marking`) and perceived severity (`Low`, `Medium`, `High`, `Critical`).
-   - Step 4: Submit (or save to offline queue if offline).
-3. **My Reports**: Track lifecycle timeline from submission through verification and repair completion.
+### 4.1 Citizen / Commuter Flow
+1. **Report Damage Form**:
+   - Select **Area** and enter **Road / Street Name** (optionally pick exact pin on MapLibre).
+   - Choose **Category** (`Pothole`, `Crack`, `Broken Edge`, `Uneven Surface`, `Flooding`, `Signage`, `Other`) and **Severity** (`Low`, `Medium`, `High`, `Critical`).
+   - Add **Description** and **Optional Photo**.
+   - Receive unique **Report ID** (e.g., `RDR-2026-0042`) upon submission.
+2. **My Reports & Map View**: View status stepper (`Pending Review` -> `Verified` -> `Assigned` -> `In Progress` -> `Completed` or `Rejected / Duplicate`).
 
-### 4.2 Field Crew Flow
-1. **Assigned Queue**: List and map view of work orders sorted by priority and distance.
-2. **Site Check-In**: Verify proximity to the work order coordinates before starting work.
-3. **Repair Execution**: Transition status (`Assigned` -> `In Progress` -> `Completed`) and attach mandatory "after repair" photos.
+### 4.2 Municipal Administrator Flow
+1. **Verification Queue**: Inspect `Pending Review` reports, check nearby duplicate suggestions, confirm or adjust severity, set safety risk level (`1–5`), and verify or mark `Rejected / Duplicate`.
+2. **Area & User Management**: Manage areas, traffic weights, and team accounts.
 
-### 4.3 Dispatcher / Admin Flow
-1. **Triage Inbox**: View unverified reports, inspect duplicate suggestions within 25 meters, and either merge, reject, or promote to a Work Order.
-2. **Dispatch Board**: Assign work orders to crews, set target SLA deadlines, and filter by district or road class.
+### 4.3 Road Maintenance Supervisor Flow
+1. **Prioritized Queue**: Ranked list of `Verified` reports sorted by **Priority Score** (`Critical` -> `Low`).
+2. **Assign Repair Team**: Select a team, set target completion date, and add dispatch notes.
+3. **Delay Monitor**: Highlight assignments past `target_date` that are not `Completed`.
 
-## 5. Offline-First Sync Strategy
-- **Draft Creation**: When offline, the app writes the JSON payload and local compressed image path into the local `offline_queue` table with state `PENDING_UPLOAD`.
-- **Background Sync**: When `connectivity` emits an online state, the sync worker processes queued items sequentially:
-  1. Requests a signed upload URL from the TypeScript backend.
-  2. Uploads the image to Supabase Storage.
-  3. Submits the report payload with the returned storage path.
-  4. Marks the local record `SYNCED` and clears temporary cached images.
+### 4.4 Repair Team Member Flow
+1. **My Team Tasks**: Map and list of `Assigned` / `In Progress` repairs with target dates.
+2. **Progress Update**: Transition `Assigned` -> `In Progress` -> `Completed`, add completion notes, and upload optional repair proof photo.
+
+### 4.5 Planning / Management Staff Flow
+1. **Area-Wise Maintenance Dashboard**: Cards and charts showing open vs. completed counts, high-priority locations, severity distribution, and workload per repair team.

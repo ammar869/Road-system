@@ -1,33 +1,48 @@
-# Road Management System (RMS)
+# Road Damage Reporting and Repair Prioritization System (RDRPS)
 
-A mobile-first Road Management System for reporting, triaging, dispatching, and tracking road defects, maintenance work orders, and road network health.
+**Institution**: Military College of Signals (MCS), National University of Sciences & Technology (NUST)  
+**Course**: Software Construction (PBL) — Submitted to **Lec Fawad Khan**
 
-## Technology Stack
+A centralized, map-enabled Road Damage Reporting and Repair Prioritization System (RDRPS) for collecting road defect reports, calculating transparent risk-based priority scores, dispatching repair teams, tracking repair progress, and generating area-wise maintenance reports.
+
+## Technology Stack (Finalized)
+
+> **Note**: This implementation uses the finalized **Flutter + MapLibre + OpenStreetMap + TypeScript + Supabase** stack, superseding earlier exploratory mentions (React Native / SQLite / Java) in the initial proposal draft.
 
 | Layer | Selected Technology | Role |
 | :--- | :--- | :--- |
-| **Frontend** | Flutter | Cross-platform mobile app (Android & iOS) for citizens, field crews, and inspectors, plus responsive web admin view |
-| **Map SDK** | MapLibre | Interactive vector/raster map rendering, clustering, custom road-segment overlays, and location picking |
-| **Map Data** | OpenStreetMap (OSM) | Base street network, road geometry, and reverse geocoding / address context |
-| **Backend** | TypeScript | REST API server handling business rules, role-based workflows, notifications, and geospatial aggregation |
-| **Database** | Supabase PostgreSQL (+ PostGIS) | Relational & geospatial data store with Row-Level Security (RLS) and authentication |
-| **Image Storage** | Supabase Storage | Object storage for geolocated defect photos, inspection attachments, and repair verification proofs |
+| **Frontend** | Flutter | Cross-platform mobile & web client for citizens, administrators, supervisors, and repair teams |
+| **Map SDK** | MapLibre | Interactive map rendering, severity pins, clustering, and road-segment overlays |
+| **Map Data** | OpenStreetMap (OSM) | Street network geometry, area/road context, and attribution |
+| **Backend** | TypeScript | REST API for validation, risk-based priority scoring, team assignment, and area summaries |
+| **Database** | Supabase PostgreSQL (+ PostGIS) | Relational & spatial storage for reports, areas, teams, assignments, and status history |
+| **Image Storage** | Supabase Storage | Private object storage for defect evidence and repair completion photographs |
+
+## Team Members
+
+| S. No | Name | CMS ID | Role | Primary Ownership |
+| :---: | :--- | :---: | :--- | :--- |
+| **1** | **Abdul Mohiz** | `534658` | Database Developer | `supabase/` schema, PostGIS, tables (`users`, `areas`, `reports`, `teams`, `assignments`, `status_history`) |
+| **2** | **Alyan Khan** | `534669` | System Designer | UML diagrams (use-case, class, sequence, deployment), workflows, UI/MapLibre design |
+| **3** | **Ammar Hassan** | `534672` | Testing & Documentation Lead | Test cases, feature validation, screenshots, user guide, final report compilation |
+| **4** | **Haseeb Ahmad** | `510771` | Developer | Flutter screens, MapLibre integration, TypeScript API, priority scoring, task management |
+| **5** | **Rafeeq u Zaman** | `511043` | Project Analyst | Requirements gathering, stakeholder mapping, acceptance criteria, `shared/` API contracts |
 
 ## Documentation Index
 
 ### 1. System Architecture
-- [Architecture Overview](docs/architecture.md) — End-to-end system diagram, request flows, authentication, and non-functional requirements.
+- [Architecture Overview](docs/architecture.md) — End-to-end architecture, RDRPS stakeholders, risk-scoring flow, and security boundaries.
 
 ### 2. System Parts (Component Specifications)
-- [Frontend — Flutter](docs/parts/frontend-flutter.md) — App modules, state management, user roles, camera/GPS capture, and offline draft queue.
-- [Mapping — MapLibre & OpenStreetMap](docs/parts/mapping-maplibre-osm.md) — Tile styling, GeoJSON layers, defect clustering, OSM road snapping, and attribution.
-- [Backend — TypeScript API](docs/parts/backend-typescript.md) — Service architecture, endpoints, Supabase JWT validation, state transitions, and background jobs.
-- [Database — Supabase PostgreSQL & PostGIS](docs/parts/database-supabase.md) — Entity-relationship diagram, schema DDL, spatial indexes, and RLS policies.
-- [Image Storage — Supabase Storage](docs/parts/storage-supabase.md) — Bucket layout, signed URLs, compression pipeline, EXIF handling, and storage policies.
+- [Frontend — Flutter](docs/parts/frontend-flutter.md) — Role-based UI (Citizen, Admin, Supervisor, Repair Team, Planning), report wizard, and area dashboard.
+- [Mapping — MapLibre & OpenStreetMap](docs/parts/mapping-maplibre-osm.md) — OSM base map, GeoJSON layers, severity pins, clustering, and road snapping.
+- [Backend — TypeScript API](docs/parts/backend-typescript.md) — REST endpoints, risk-based priority formula, status transitions, and area-wise aggregation.
+- [Database — Supabase PostgreSQL & PostGIS](docs/parts/database-supabase.md) — Schema DDL (`areas`, `road_reports`, `repair_teams`, `repair_assignments`, `status_history`), spatial indexes, and RLS.
+- [Image Storage — Supabase Storage](docs/parts/storage-supabase.md) — Private `road-media` bucket, signed URLs, compression, and cleanup.
 
 ### 3. Planning, Phases & Timelines
-- [Development Phases](docs/phases.md) — Phase 0 through Phase 4 breakdown, deliverables, and exit criteria.
-- [Feature Timelines](docs/feature-timelines.md) — 12-week feature schedule, sprint roadmap, dependency graph, and MVP vs. post-MVP scope.
+- [Development Phases](docs/phases.md) — Course-aligned PBL phases (Oct 20 – Dec 3, 2026) and engineering deliverables.
+- [Feature Timelines](docs/feature-timelines.md) — Feature matrix (`F-01` to `F-24`), Gantt schedule mapped to PBL deadlines, and MVP scope.
 
 ### 4. Team Collaboration & Git Workflow
-- [Team Collaboration Plan & Git Guide](docs/team-workflow.md) — Parallel track ownership, contract-first sync, branching rules, conflict prevention, and safe PR/merge workflow.
+- [Team Collaboration Plan & Git Guide](docs/team-workflow.md) — Parallel tracks for all 5 members, branch naming, PR/rebase workflow, and conflict prevention.
