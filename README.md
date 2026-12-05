@@ -28,3 +28,6 @@ A mobile-first Road Management System for reporting, triaging, dispatching, and 
 ### 3. Planning, Phases & Timelines
 - [Development Phases](docs/phases.md) — Phase 0 through Phase 4 breakdown, deliverables, and exit criteria.
 - [Feature Timelines](docs/feature-timelines.md) — 12-week feature schedule, sprint roadmap, dependency graph, and MVP vs. post-MVP scope.
+
+### 4. Team Collaboration & Git Workflow
+- [Team Collaboration Plan & Git Guide](docs/team-workflow.md) — Parallel track ownership, contract-first sync, branching rules, conflict prevention, and safe PR/merge workflow.
