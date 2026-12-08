@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
 import 'role_dashboard.dart';
+import '../citizen/citizen_hub_screen.dart';
+import '../operations/operations_workspace.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -52,7 +54,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Center(
-              child: Text('PHASE 1 • PREVIEW',
+              child: Text('MOCK DATA PREVIEW',
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
                         color: AppTheme.lime,
                         fontWeight: FontWeight.w800,
@@ -81,16 +83,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ],
               ),
             Expanded(
-              child: RoleDashboard(
-                key: ValueKey(_selectedRole),
-                role: role.name,
-                subtitle: role.subtitle,
-              ),
+              child: _selectedRole == 0
+                  ? const CitizenHubScreen()
+                  : _selectedRole >= 1
+                      ? OperationsWorkspace(role: role.name)
+                      : RoleDashboard(
+                          key: ValueKey(_selectedRole),
+                          role: role.name,
+                          subtitle: role.subtitle,
+                        ),
             ),
           ],
         ),
       ),
-      bottomNavigationBar: compact
+      bottomNavigationBar: compact && _selectedRole != 0
           ? NavigationBar(
               selectedIndex: _selectedRole,
               onDestinationSelected: (index) =>

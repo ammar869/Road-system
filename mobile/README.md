@@ -1,17 +1,30 @@
-# rdrps_mobile
+# RDRPS Mobile Prototype
 
-A new Flutter project.
+Flutter frontend for the Road Damage Reporting and Repair Prioritization System. The current prototype includes Citizen reporting and tracking, Admin triage, Supervisor dispatch, Repair Team tasks, and Planner summaries. It uses local sample data and the Stone/Graphite/Lime brand palette.
 
-## Getting Started
+## Run locally
 
-This project is a starting point for a Flutter application.
+From the repository root in PowerShell:
 
-A few resources to get you started if this is your first Flutter project:
+```powershell
+$env:Path = "C:\Users\Ammar\flutter\bin;C:\Users\Ammar\Android\Sdk\platform-tools;$env:Path"
+Set-Location .\mobile
+flutter pub get
+flutter run
+```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+## Verify
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```powershell
+dart format lib test
+flutter analyze
+flutter test
+```
+
+Build a debug APK with `flutter build apk --debug`. The output is `build\app\outputs\flutter-apk\app-debug.apk` when run from this directory.
+
+## Prototype notes
+
+All reports, assignments, and status changes use in-memory mock data. The location map and photo picker are visual previews. No real login, GPS, camera/gallery access, backend, or persistence is connected.
+
+See [the mobile user guide](../docs/mobile-user-guide.md) and [mobile test plan](../docs/mobile-test-plan.md) for role workflows and review steps.
