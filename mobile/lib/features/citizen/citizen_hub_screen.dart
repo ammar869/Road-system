@@ -57,16 +57,49 @@ class _CitizenHubScreenState extends State<CitizenHubScreen> {
               tooltip: 'Notifications',
               onPressed: _showNotifications,
               icon: const Icon(Icons.notifications_none)),
-          const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child: CircleAvatar(
-                  radius: 17,
-                  backgroundColor: AppTheme.lime,
-                  foregroundColor: AppTheme.graphite,
-                  child: Text('AH',
-                      style: TextStyle(
-                          fontWeight: FontWeight.w800, fontSize: 12)))),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: IconButton(
+              tooltip: 'Profile and settings',
+              onPressed: _showProfile,
+              icon: const CircleAvatar(
+                radius: 17,
+                backgroundColor: AppTheme.lime,
+                foregroundColor: AppTheme.graphite,
+                child: Text('AH',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
+              ),
+            ),
+          ),
         ],
+        bottom: compact
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(48),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                  child: Row(children: [
+                    Expanded(
+                      child: _CitizenTabButton(
+                        selected: _tab == 0,
+                        icon: Icons.space_dashboard_outlined,
+                        label: 'Home',
+                        onPressed: () => setState(() => _tab = 0),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: _CitizenTabButton(
+                        selected: _tab == 1,
+                        icon: Icons.assignment_outlined,
+                        label: 'My reports',
+                        onPressed: () => setState(() => _tab = 1),
+                      ),
+                    ),
+                  ]),
+                ),
+              )
+            : null,
       ),
       body: SafeArea(child: page),
       floatingActionButton: _tab == 1
@@ -74,22 +107,6 @@ class _CitizenHubScreenState extends State<CitizenHubScreen> {
               onPressed: _newReport,
               icon: const Icon(Icons.add),
               label: const Text('Report damage'))
-          : null,
-      bottomNavigationBar: compact
-          ? NavigationBar(
-              selectedIndex: _tab,
-              onDestinationSelected: (value) => setState(() => _tab = value),
-              destinations: const [
-                NavigationDestination(
-                    icon: Icon(Icons.space_dashboard_outlined),
-                    selectedIcon: Icon(Icons.space_dashboard),
-                    label: 'Home'),
-                NavigationDestination(
-                    icon: Icon(Icons.assignment_outlined),
-                    selectedIcon: Icon(Icons.assignment),
-                    label: 'My reports'),
-              ],
-            )
           : null,
     );
   }
@@ -127,6 +144,42 @@ class _CitizenHubScreenState extends State<CitizenHubScreen> {
                           title: Text('Report verified by the city'),
                           subtitle: Text('RDR-2026-0122 • Yesterday'))
                     ]))),
+      );
+
+  void _showProfile() => showModalBottomSheet<void>(
+        context: context,
+        showDragHandle: true,
+        builder: (context) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              const CircleAvatar(
+                radius: 28,
+                backgroundColor: AppTheme.lime,
+                child: Text('AH',
+                    style: TextStyle(
+                        color: AppTheme.graphite, fontWeight: FontWeight.w800)),
+              ),
+              const SizedBox(height: 10),
+              Text('Ammar Hassan',
+                  style: Theme.of(context).textTheme.titleLarge),
+              const Text('ammar@example.test'),
+              ListTile(
+                leading: const Icon(Icons.settings_outlined),
+                title: const Text('Account settings'),
+                subtitle:
+                    const Text('Demo profile and notification preferences'),
+                onTap: () {
+                  Navigator.pop(context);
+                  ScaffoldMessenger.of(this.context).showSnackBar(
+                    const SnackBar(
+                        content: Text('Account settings are a local preview.')),
+                  );
+                },
+              ),
+            ]),
+          ),
+        ),
       );
 }
 
@@ -186,21 +239,21 @@ class _CitizenDashboard extends StatelessWidget {
             (
               icon: Icons.assignment_outlined,
               title: 'Reports submitted',
-              value: '${CitizenReport.samples.length}',
+              value: '${mockCitizenReports.reports.length}',
               caption: 'Since you joined'
             ),
             (
               icon: Icons.pending_actions,
               title: 'Being repaired',
               value:
-                  '${CitizenReport.samples.where((r) => r.status == 'In Progress').length}',
+                  '${mockCitizenReports.reports.where((r) => r.status == 'In Progress').length}',
               caption: 'Updates on the way'
             ),
             (
               icon: Icons.task_alt,
               title: 'Resolved',
               value:
-                  '${CitizenReport.samples.where((r) => r.status == 'Completed').length}',
+                  '${mockCitizenReports.reports.where((r) => r.status == 'Completed').length}',
               caption: 'Thanks for helping'
             )
           ];
@@ -219,7 +272,7 @@ class _CitizenDashboard extends StatelessWidget {
           TextButton(onPressed: onReports, child: const Text('See all'))
         ]),
         const SizedBox(height: 8),
-        for (final report in CitizenReport.samples.take(2))
+        for (final report in mockCitizenReports.reports.take(2))
           ReportListTile(
               report: report, onTap: () => openReportDetails(context, report)),
         const SizedBox(height: 22),
@@ -227,6 +280,33 @@ class _CitizenDashboard extends StatelessWidget {
       ],
     );
   }
+}
+
+class _CitizenTabButton extends StatelessWidget {
+  const _CitizenTabButton({
+    required this.selected,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final bool selected;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          backgroundColor: selected ? AppTheme.lime : Colors.transparent,
+          foregroundColor: selected ? AppTheme.graphite : AppTheme.stone,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+        icon: Icon(icon, size: 18),
+        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+      );
 }
 
 class _CommunityBanner extends StatelessWidget {

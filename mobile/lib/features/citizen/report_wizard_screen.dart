@@ -17,6 +17,7 @@ class _ReportWizardScreenState extends State<ReportWizardScreen> {
   String? _area;
   String? _road;
   String _severity = 'Medium';
+  String _category = 'Pothole';
   bool _photoAdded = false;
   bool _pinPlaced = false;
 
@@ -103,7 +104,7 @@ class _ReportWizardScreenState extends State<ReportWizardScreen> {
                   .titleMedium
                   ?.copyWith(fontWeight: FontWeight.w800)),
           TextButton.icon(
-              onPressed: () => setState(() => _pinPlaced = !_pinPlaced),
+              onPressed: () => setState(() => _pinPlaced = true),
               icon: const Icon(Icons.my_location, size: 18),
               label: const Text('Use current area'))
         ]),
@@ -132,6 +133,33 @@ class _ReportWizardScreenState extends State<ReportWizardScreen> {
                 ? 'Add a short description (at least 10 characters)'
                 : null),
         const SizedBox(height: 17),
+        Text('Damage category',
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800)),
+        const SizedBox(height: 8),
+        DropdownButtonFormField<String>(
+          initialValue: _category,
+          decoration: const InputDecoration(
+            labelText: 'Category',
+            prefixIcon: Icon(Icons.category_outlined),
+          ),
+          items: const [
+            'Pothole',
+            'Crack',
+            'Broken edge',
+            'Uneven surface',
+            'Flooding',
+            'Damaged manhole',
+            'Other',
+          ]
+              .map(
+                  (value) => DropdownMenuItem(value: value, child: Text(value)))
+              .toList(),
+          onChanged: (value) => setState(() => _category = value ?? _category),
+        ),
+        const SizedBox(height: 18),
         Text('How serious is it?',
             style: Theme.of(context)
                 .textTheme
@@ -169,6 +197,11 @@ class _ReportWizardScreenState extends State<ReportWizardScreen> {
               icon: Icons.location_on_outlined,
               label: 'Location',
               value: '${_area ?? '—'} • ${_road ?? '—'}'),
+          const Divider(height: 1),
+          _ReviewRow(
+              icon: Icons.category_outlined,
+              label: 'Category',
+              value: _category),
           const Divider(height: 1),
           _ReviewRow(
               icon: Icons.warning_amber_outlined,
@@ -209,7 +242,7 @@ class _ReportWizardScreenState extends State<ReportWizardScreen> {
       return;
     }
     final stepIsValid = _step == 0
-        ? _area != null && _road != null
+        ? (_formKey.currentState?.validate() ?? false)
         : (_formKey.currentState?.validate() ?? false);
     if (_step < 2 && stepIsValid) {
       FocusScope.of(context).unfocus();
@@ -261,15 +294,16 @@ class _ReportWizardScreenState extends State<ReportWizardScreen> {
 
   void _submit() {
     final report = CitizenReport(
-        id: 'RDR-2026-${150 + CitizenReport.samples.length}',
+        id: 'RDR-2026-${150 + mockCitizenReports.reports.length}',
         title: _description.text.trim().split('\n').first,
         area: _area!,
         road: _road!,
         severity: _severity,
+        category: _category,
         status: 'Submitted',
         date: DateTime.now(),
         description: _description.text.trim());
-    CitizenReport.samples.insert(0, report);
+    mockCitizenReports.reports.insert(0, report);
     Navigator.of(context).pop(report);
   }
 }

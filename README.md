@@ -30,6 +30,15 @@ A centralized, map-enabled Road Damage Reporting and Repair Prioritization Syste
 
 ## Documentation Index
 
+### 0. Flutter Frontend Handover
+- [Flutter Mobile README](mobile/README.md) — Local setup, run, test, and APK commands.
+- [Frontend Audit](docs/FRONTEND_AUDIT.md) — Audit findings and resolved/unresolved status.
+- [Frontend Features](docs/FRONTEND_FEATURES.md) — Implemented screens and simulated behavior by role.
+- [Frontend Architecture](docs/FRONTEND_ARCHITECTURE.md) — Active app structure, navigation, state, and mock repositories.
+- [Backend Integration Guide](docs/BACKEND_INTEGRATION_GUIDE.md) — Integration seams and contracts pending agreement.
+- [Testing Report](docs/TESTING_REPORT.md) — Actual command outcomes and verification blockers.
+- [Handover Checklist](docs/HANDOVER_CHECKLIST.md) — Implemented, simulated, and pending responsibilities.
+
 ### 1. System Architecture
 - [Architecture Overview](docs/architecture.md) — End-to-end architecture, RDRPS stakeholders, risk-scoring flow, and security boundaries.
 

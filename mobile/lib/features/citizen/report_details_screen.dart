@@ -61,6 +61,8 @@ class ReportDetailsScreen extends StatelessWidget {
           const Divider(height: 1),
           _InfoRow(label: 'Road', value: report.road),
           const Divider(height: 1),
+          _InfoRow(label: 'Category', value: report.category),
+          const Divider(height: 1),
           _InfoRow(label: 'Severity', value: report.severity),
           const Divider(height: 1),
           _InfoRow(label: 'Submitted', value: _date(report.date))

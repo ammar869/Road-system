@@ -14,19 +14,33 @@ class MyReportsScreen extends StatefulWidget {
 
 class _MyReportsScreenState extends State<MyReportsScreen> {
   String _filter = 'All';
+  final _search = TextEditingController();
   final _filters = const ['All', 'Submitted', 'In Progress', 'Completed'];
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final width = MediaQuery.sizeOf(context).width;
-    final reports = CitizenReport.samples.where((r) {
+    final reports = mockCitizenReports.reports.where((r) {
       if (_filter == 'All') {
         return true;
       }
       if (_filter == 'Submitted') {
-        return r.status == 'Submitted' || r.status == 'Verified';
+        if (r.status != 'Submitted' && r.status != 'Verified') return false;
+      } else if (_filter != 'All' && r.status != _filter) {
+        return false;
       }
-      return r.status == _filter;
+      final query = _search.text.trim().toLowerCase();
+      return query.isEmpty ||
+          r.id.toLowerCase().contains(query) ||
+          r.title.toLowerCase().contains(query) ||
+          r.area.toLowerCase().contains(query) ||
+          r.road.toLowerCase().contains(query);
     }).toList();
     return ListView(
       padding: EdgeInsets.fromLTRB(
@@ -38,12 +52,31 @@ class _MyReportsScreenState extends State<MyReportsScreen> {
                 .headlineSmall
                 ?.copyWith(fontWeight: FontWeight.w800)),
         const SizedBox(height: 5),
-        Text('${CitizenReport.samples.length} reports submitted by you',
+        Text('${mockCitizenReports.reports.length} reports submitted by you',
             style: Theme.of(context)
                 .textTheme
                 .bodyMedium
                 ?.copyWith(color: AppTheme.graphite.withValues(alpha: .7))),
         const SizedBox(height: 18),
+        TextField(
+          controller: _search,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            hintText: 'Search reports, roads or IDs',
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _search.text.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () {
+                      _search.clear();
+                      setState(() {});
+                    },
+                    icon: const Icon(Icons.close),
+                  ),
+          ),
+        ),
+        const SizedBox(height: 12),
         SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(children: [

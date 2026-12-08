@@ -2,7 +2,7 @@
 
 ## Open a role workspace
 
-Launch the app. The role navigation switches among Citizen, Admin, Supervisor, Repair Team, and Planner. On a narrow screen it appears at the bottom; on a wider screen it appears as a rail. The screens use sample records and are intended for prototype review.
+Launch the app to the sign-in/account-creation presentation. Enter a valid-looking email (and a name in account-creation mode) to continue to the preview, or choose **Explore without signing in**. No account is created. The role navigation switches among Citizen, Admin, Supervisor, Repair Team, and Planner. On a narrow screen it appears at the bottom; on a wider screen it appears as a rail. The screens use sample records and are intended for prototype review.
 
 ## Citizen
 

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'theme.dart';
-import '../features/dashboard/dashboard_screen.dart';
+import '../features/auth/demo_access_screen.dart';
 
 class RdrpsApp extends StatelessWidget {
   const RdrpsApp({super.key});
@@ -12,7 +12,7 @@ class RdrpsApp extends StatelessWidget {
       title: 'RDRPS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: const DashboardScreen(),
+      home: const DemoAccessScreen(),
     );
   }
 }

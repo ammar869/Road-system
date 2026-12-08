@@ -7,6 +7,7 @@ class CitizenReport {
     required this.area,
     required this.road,
     required this.severity,
+    this.category = 'Pothole',
     required this.status,
     required this.date,
     required this.description,
@@ -17,43 +18,54 @@ class CitizenReport {
   final String area;
   final String road;
   final String severity;
+  final String category;
   String status;
   final DateTime date;
   final String description;
+}
 
-  static List<CitizenReport> samples = [
-    CitizenReport(
-      id: 'RDR-2026-0148',
-      title: 'Deep pothole near bus stop',
-      area: 'F-7',
-      road: 'Jinnah Super Market Road',
-      severity: 'High',
-      status: 'In Progress',
-      date: DateTime(2026, 12, 6),
-      description:
-          'A deep pothole in the left lane is causing vehicles to swerve near the bus stop.',
-    ),
-    CitizenReport(
-      id: 'RDR-2026-0122',
-      title: 'Cracked road surface',
-      area: 'G-10',
-      road: 'Khattak Road',
-      severity: 'Medium',
-      status: 'Verified',
-      date: DateTime(2026, 12, 2),
-      description: 'Long cracks are spreading across one lane of the road.',
-    ),
-    CitizenReport(
-      id: 'RDR-2026-0091',
-      title: 'Damaged manhole cover',
-      area: 'I-8',
-      road: 'Service Road East',
-      severity: 'Critical',
-      status: 'Completed',
-      date: DateTime(2026, 11, 28),
-      description: 'The cover is broken and sits below the road surface.',
-    ),
-  ];
+class MockCitizenReportRepository {
+  MockCitizenReportRepository._();
+
+  static final instance = MockCitizenReportRepository._();
+
+  List<CitizenReport> reports = _createSamples();
+
+  void reset() => reports = _createSamples();
+
+  static List<CitizenReport> _createSamples() => [
+        CitizenReport(
+          id: 'RDR-2026-0148',
+          title: 'Deep pothole near bus stop',
+          area: 'F-7',
+          road: 'Jinnah Super Market Road',
+          severity: 'High',
+          status: 'In Progress',
+          date: DateTime(2026, 12, 6),
+          description:
+              'A deep pothole in the left lane is causing vehicles to swerve near the bus stop.',
+        ),
+        CitizenReport(
+          id: 'RDR-2026-0122',
+          title: 'Cracked road surface',
+          area: 'G-10',
+          road: 'Khattak Road',
+          severity: 'Medium',
+          status: 'Verified',
+          date: DateTime(2026, 12, 2),
+          description: 'Long cracks are spreading across one lane of the road.',
+        ),
+        CitizenReport(
+          id: 'RDR-2026-0091',
+          title: 'Damaged manhole cover',
+          area: 'I-8',
+          road: 'Service Road East',
+          severity: 'Critical',
+          status: 'Completed',
+          date: DateTime(2026, 11, 28),
+          description: 'The cover is broken and sits below the road surface.',
+        ),
+      ];
 }
 
 const islamabadAreas = <String, List<String>>{
@@ -63,6 +75,8 @@ const islamabadAreas = <String, List<String>>{
   'I-8': ['Service Road East', 'I-8 Markaz Road', 'Street 12'],
   'Blue Area': ['Jinnah Avenue', 'Faisal Avenue', 'Khayaban-e-Iqbal'],
 };
+
+final mockCitizenReports = MockCitizenReportRepository.instance;
 
 Color reportStatusColor(String status) => switch (status) {
       'Completed' => const Color(0xFF36724A),

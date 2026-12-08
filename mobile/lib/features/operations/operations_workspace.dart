@@ -98,14 +98,35 @@ class _StatsRow extends StatelessWidget {
       });
 }
 
-class _AdminWorkspace extends StatelessWidget {
+class _AdminWorkspace extends StatefulWidget {
   const _AdminWorkspace({super.key, required this.refresh});
   final VoidCallback refresh;
+
+  @override
+  State<_AdminWorkspace> createState() => _AdminWorkspaceState();
+}
+
+class _AdminWorkspaceState extends State<_AdminWorkspace> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final pending = RoadWorkItem.items
+    final pending = mockRoadWork.items
         .where((item) => item.status == 'Pending Review')
-        .toList();
+        .where((item) {
+      final query = _search.text.trim().toLowerCase();
+      return query.isEmpty ||
+          item.id.toLowerCase().contains(query) ||
+          item.issue.toLowerCase().contains(query) ||
+          item.road.toLowerCase().contains(query) ||
+          item.area.toLowerCase().contains(query);
+    }).toList();
     return _WorkspaceFrame(
         title: 'Verification queue',
         subtitle: 'Review incoming road reports and confirm the details.',
@@ -119,7 +140,7 @@ class _AdminWorkspace extends StatelessWidget {
             (
               label: 'Verified today',
               value:
-                  '${RoadWorkItem.items.where((i) => i.status == 'Verified' || i.status == 'Assigned' || i.status == 'In Progress' || i.status == 'Completed').length}',
+                  '${mockRoadWork.items.where((i) => i.status == 'Verified' || i.status == 'Assigned' || i.status == 'In Progress' || i.status == 'Completed').length}',
               icon: Icons.verified_outlined
             ),
             (
@@ -129,8 +150,27 @@ class _AdminWorkspace extends StatelessWidget {
             )
           ]),
           const SizedBox(height: 22),
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Search reports, roads or IDs',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        _search.clear();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 14),
           for (final item in pending)
-            _AdminReportCard(item: item, onChanged: refresh),
+            _AdminReportCard(item: item, onChanged: widget.refresh),
           if (pending.isEmpty)
             const _EmptyMessage(
                 icon: Icons.task_alt,
@@ -187,6 +227,9 @@ class _AdminReportCard extends StatelessWidget {
                   TextButton(
                       onPressed: () => _resolve(context, 'Duplicate'),
                       child: const Text('Duplicate')),
+                  TextButton(
+                      onPressed: () => _resolve(context, 'Rejected'),
+                      child: const Text('Reject')),
                   FilledButton(
                       onPressed: () => _verify(context),
                       child: const Text('Verify report'))
@@ -200,7 +243,6 @@ class _AdminReportCard extends StatelessWidget {
           onSave: (severity, risk) {
             item.severity = severity;
             item.safetyRisk = risk;
-            item.score = (item.score * .8) + (risk * 4);
             Navigator.pop(context);
             onChanged();
           }));
@@ -212,22 +254,89 @@ class _AdminReportCard extends StatelessWidget {
 
   void _resolve(BuildContext context, String status) => showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-              title: Text('Mark report $status?'),
-              content: Text(
-                  '${item.id} will be marked as $status in this local preview.'),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Cancel')),
-                FilledButton(
-                    onPressed: () {
-                      item.status = status;
-                      Navigator.pop(context);
-                      onChanged();
-                    },
-                    child: Text('Mark $status'))
-              ]));
+      builder: (context) => _ResolutionDialog(
+            item: item,
+            status: status,
+            onConfirm: (reason) {
+              item.status = status;
+              item.notes = reason;
+              Navigator.pop(context);
+              onChanged();
+            },
+          ));
+}
+
+class _ResolutionDialog extends StatefulWidget {
+  const _ResolutionDialog({
+    required this.item,
+    required this.status,
+    required this.onConfirm,
+  });
+
+  final RoadWorkItem item;
+  final String status;
+  final ValueChanged<String> onConfirm;
+
+  @override
+  State<_ResolutionDialog> createState() => _ResolutionDialogState();
+}
+
+class _ResolutionDialogState extends State<_ResolutionDialog> {
+  final _reason = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _reason.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text('${widget.status} report?'),
+        content: Form(
+          key: _formKey,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text('${widget.item.id} • ${widget.item.road}'),
+            if (widget.status == 'Duplicate') ...[
+              const SizedBox(height: 12),
+              const ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.content_copy),
+                title: Text('Possible match: RDR-2026-0138'),
+                subtitle: Text('Murree Road • Blue Area'),
+              ),
+            ],
+            const SizedBox(height: 10),
+            TextFormField(
+              controller: _reason,
+              maxLines: 2,
+              decoration: InputDecoration(
+                labelText: widget.status == 'Duplicate'
+                    ? 'Match notes'
+                    : 'Rejection reason',
+              ),
+              validator: (value) => widget.status == 'Rejected' &&
+                      (value == null || value.trim().length < 5)
+                  ? 'Enter a short reason'
+                  : null,
+            ),
+          ]),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (_formKey.currentState!.validate()) {
+                widget.onConfirm(_reason.text.trim());
+              }
+            },
+            child: Text('Confirm ${widget.status.toLowerCase()}'),
+          ),
+        ],
+      );
 }
 
 class _ReviewDialog extends StatefulWidget {
@@ -253,6 +362,44 @@ class _ReviewDialogState extends State<_ReviewDialog> {
                     style: const TextStyle(fontWeight: FontWeight.w700)),
                 Text('${widget.item.road} • ${widget.item.area}'),
                 const SizedBox(height: 18),
+                Row(children: [
+                  Expanded(
+                    child: Container(
+                      height: 82,
+                      decoration: BoxDecoration(
+                        color: AppTheme.stone,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.map_outlined),
+                          SizedBox(height: 4),
+                          Text('Location preview'),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Container(
+                      height: 82,
+                      decoration: BoxDecoration(
+                        color: AppTheme.lime.withValues(alpha: .25),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.image_outlined),
+                          SizedBox(height: 4),
+                          Text('Sample photo'),
+                        ],
+                      ),
+                    ),
+                  ),
+                ]),
+                const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
                     initialValue: severity,
                     decoration:
@@ -293,23 +440,27 @@ class _SupervisorWorkspace extends StatefulWidget {
 class _SupervisorWorkspaceState extends State<_SupervisorWorkspace>
     with SingleTickerProviderStateMixin {
   late final _tabs = TabController(length: 2, vsync: this);
+  final _search = TextEditingController();
   @override
   void dispose() {
     _tabs.dispose();
+    _search.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final ready = RoadWorkItem.items
+    final ready = mockRoadWork.items
         .where((i) => i.status == 'Verified')
+        .where(_matchesSearch)
         .toList()
       ..sort((a, b) => b.score.compareTo(a.score));
-    final assigned = RoadWorkItem.items
+    final assigned = mockRoadWork.items
         .where((i) =>
             i.status == 'Assigned' ||
             i.status == 'In Progress' ||
             i.status == 'Completed')
+        .where(_matchesSearch)
         .toList();
     final delayed = assigned.where((i) => i.delayed).toList();
     return _WorkspaceFrame(
@@ -335,6 +486,40 @@ class _SupervisorWorkspaceState extends State<_SupervisorWorkspace>
             )
           ]),
           const SizedBox(height: 18),
+          TextField(
+            controller: _search,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(
+              hintText: 'Search road, area or report ID',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _search.text.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () {
+                        _search.clear();
+                        setState(() {});
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('Team availability',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final team in mockRoadWork.teams)
+              Chip(
+                avatar: const Icon(Icons.groups_outlined, size: 17),
+                label: Text(
+                    '$team • ${mockRoadWork.items.where((i) => i.team == team && i.status != 'Completed').length} open'),
+              ),
+          ]),
+          const SizedBox(height: 14),
           Card(
               child: Column(children: [
             TabBar(controller: _tabs, tabs: const [
@@ -375,6 +560,15 @@ class _SupervisorWorkspaceState extends State<_SupervisorWorkspace>
       item.status = 'Assigned';
       widget.refresh();
     }
+  }
+
+  bool _matchesSearch(RoadWorkItem item) {
+    final query = _search.text.trim().toLowerCase();
+    return query.isEmpty ||
+        item.id.toLowerCase().contains(query) ||
+        item.road.toLowerCase().contains(query) ||
+        item.area.toLowerCase().contains(query) ||
+        item.issue.toLowerCase().contains(query);
   }
 }
 
@@ -429,7 +623,7 @@ class _AssignDialogState extends State<_AssignDialog> {
             DropdownButtonFormField<String>(
                 initialValue: _team,
                 decoration: const InputDecoration(labelText: 'Repair team'),
-                items: RoadWorkItem.teams
+                items: mockRoadWork.teams
                     .map((team) =>
                         DropdownMenuItem(value: team, child: Text(team)))
                     .toList(),
@@ -479,16 +673,34 @@ class _AssignmentSummary extends StatelessWidget {
           trailing: _StatusPill(item.status)));
 }
 
-class _CrewWorkspace extends StatelessWidget {
+class _CrewWorkspace extends StatefulWidget {
   const _CrewWorkspace({super.key, required this.refresh});
   final VoidCallback refresh;
+
+  @override
+  State<_CrewWorkspace> createState() => _CrewWorkspaceState();
+}
+
+class _CrewWorkspaceState extends State<_CrewWorkspace>
+    with SingleTickerProviderStateMixin {
+  late final _tabs = TabController(length: 2, vsync: this);
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final tasks = RoadWorkItem.items
+    final teamItems = mockRoadWork.items
         .where((i) =>
-            (i.status == 'Assigned' || i.status == 'In Progress') &&
             (i.team == 'Alpha Road Crew' || i.team == 'Beta Asphalt Team'))
         .toList();
+    final tasks = teamItems
+        .where((i) => i.status == 'Assigned' || i.status == 'In Progress')
+        .toList();
+    final history = teamItems.where((i) => i.status == 'Completed').toList();
     final active = tasks.where((i) => i.status == 'In Progress').length;
     return _WorkspaceFrame(
         title: 'Repair team tasks',
@@ -512,12 +724,33 @@ class _CrewWorkspace extends StatelessWidget {
             )
           ]),
           const SizedBox(height: 20),
-          for (final task in tasks)
-            _CrewTaskCard(item: task, onChanged: refresh),
-          if (tasks.isEmpty)
-            const _EmptyMessage(
-                icon: Icons.task_alt,
-                text: 'No open tasks are assigned to your team.'),
+          Card(
+              child: Column(children: [
+            TabBar(controller: _tabs, tabs: const [
+              Tab(text: 'Open tasks'),
+              Tab(text: 'Task history'),
+            ]),
+            SizedBox(
+                height: 480,
+                child: TabBarView(controller: _tabs, children: [
+                  tasks.isEmpty
+                      ? const _EmptyMessage(
+                          icon: Icons.task_alt,
+                          text: 'No open tasks are assigned to your team.')
+                      : ListView(padding: const EdgeInsets.all(12), children: [
+                          for (final task in tasks)
+                            _CrewTaskCard(item: task, onChanged: widget.refresh)
+                        ]),
+                  history.isEmpty
+                      ? const _EmptyMessage(
+                          icon: Icons.history,
+                          text: 'Completed tasks will appear here.')
+                      : ListView(padding: const EdgeInsets.all(12), children: [
+                          for (final task in history)
+                            _AssignmentSummary(item: task)
+                        ]),
+                ])),
+          ])),
         ]);
   }
 }
@@ -558,79 +791,178 @@ class _CrewTaskCard extends StatelessWidget {
                   padding: const EdgeInsets.only(top: 9),
                   child: Text('Update: ${item.notes}')),
             const SizedBox(height: 12),
-            Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.icon(
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                TextButton.icon(
+                  onPressed: () => _showDetails(context),
+                  icon: const Icon(Icons.info_outline),
+                  label: const Text('Task details'),
+                ),
+                FilledButton.icon(
                     onPressed: () => _update(context),
                     icon: Icon(item.status == 'Assigned'
                         ? Icons.play_arrow
                         : Icons.check),
                     label: Text(item.status == 'Assigned'
                         ? 'Start work'
-                        : 'Mark complete')))
+                        : 'Mark complete')),
+              ],
+            )
           ])));
 
+  void _showDetails(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(item.issue,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text('${item.id} • ${item.road}, ${item.area}'),
+            const SizedBox(height: 14),
+            _AssignmentSummary(item: item),
+            Container(
+              height: 150,
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppTheme.stone,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.location_on_outlined, size: 30),
+                  SizedBox(height: 5),
+                  Text('Map location preview'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+                'Task notes: ${item.notes.isEmpty ? 'No updates yet.' : item.notes}'),
+          ]),
+        ),
+      ),
+    );
+  }
+
   void _update(BuildContext context) {
-    final controller = TextEditingController();
     final completing = item.status == 'In Progress';
-    showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-                title: Text(completing ? 'Complete repair' : 'Start repair'),
-                content: Column(mainAxisSize: MainAxisSize.min, children: [
-                  TextField(
-                      controller: controller,
-                      maxLines: 3,
-                      decoration: const InputDecoration(
-                          labelText: 'Work notes',
-                          hintText: 'Add a short field update')),
-                  if (completing)
-                    Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: OutlinedButton.icon(
-                            onPressed: () => ScaffoldMessenger.of(context)
-                                .showSnackBar(const SnackBar(
-                                    content:
-                                        Text('Sample proof photo attached.'))),
-                            icon: const Icon(Icons.camera_alt_outlined),
-                            label: const Text('Attach proof photo')))
-                ]),
-                actions: [
-                  TextButton(
-                      onPressed: () {
-                        controller.dispose();
-                        Navigator.pop(context);
-                      },
-                      child: const Text('Cancel')),
-                  FilledButton(
-                      onPressed: () {
-                        item.status = completing ? 'Completed' : 'In Progress';
-                        item.notes = controller.text.trim();
-                        controller.dispose();
-                        Navigator.pop(context);
-                        onChanged();
-                      },
-                      child: Text(completing ? 'Complete task' : 'Start task'))
-                ]));
+    showDialog<String>(
+      context: context,
+      builder: (context) => _TaskUpdateDialog(completing: completing),
+    ).then((notes) {
+      if (notes == null) return;
+      item.status = completing ? 'Completed' : 'In Progress';
+      item.notes = notes;
+      onChanged();
+    });
   }
 }
 
-class _PlannerWorkspace extends StatelessWidget {
+class _TaskUpdateDialog extends StatefulWidget {
+  const _TaskUpdateDialog({required this.completing});
+  final bool completing;
+
+  @override
+  State<_TaskUpdateDialog> createState() => _TaskUpdateDialogState();
+}
+
+class _TaskUpdateDialogState extends State<_TaskUpdateDialog> {
+  final _notes = TextEditingController();
+  bool _beforePhoto = false;
+  bool _afterPhoto = false;
+
+  @override
+  void dispose() {
+    _notes.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        title: Text(widget.completing ? 'Complete repair' : 'Start repair'),
+        content: SingleChildScrollView(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: _notes,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Work notes',
+                hintText: 'Add a short field update',
+              ),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton.icon(
+              onPressed: () => setState(() => _beforePhoto = !_beforePhoto),
+              icon: Icon(_beforePhoto
+                  ? Icons.check_circle
+                  : Icons.camera_alt_outlined),
+              label: Text(
+                  _beforePhoto ? 'Before photo attached' : 'Add before photo'),
+            ),
+            if (widget.completing)
+              OutlinedButton.icon(
+                onPressed: () => setState(() => _afterPhoto = !_afterPhoto),
+                icon: Icon(_afterPhoto
+                    ? Icons.check_circle
+                    : Icons.add_a_photo_outlined),
+                label: Text(
+                    _afterPhoto ? 'After photo attached' : 'Add after photo'),
+              ),
+            const Text('Photo controls attach local preview state only.'),
+          ]),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, _notes.text.trim()),
+            child: Text(widget.completing ? 'Complete task' : 'Start task'),
+          ),
+        ],
+      );
+}
+
+class _PlannerWorkspace extends StatefulWidget {
   const _PlannerWorkspace({super.key});
+
+  @override
+  State<_PlannerWorkspace> createState() => _PlannerWorkspaceState();
+}
+
+class _PlannerWorkspaceState extends State<_PlannerWorkspace> {
+  String _selectedArea = 'All areas';
+
   @override
   Widget build(BuildContext context) {
-    final total = RoadWorkItem.items.length;
-    final open = RoadWorkItem.items
+    final areas = mockRoadWork.items.map((i) => i.area).toSet().toList()
+      ..sort();
+    final reports = mockRoadWork.items
+        .where((i) => _selectedArea == 'All areas' || i.area == _selectedArea)
+        .toList();
+    final total = reports.length;
+    final open = reports
         .where((i) =>
             i.status != 'Completed' &&
             i.status != 'Rejected' &&
             i.status != 'Duplicate')
         .length;
-    final completed =
-        RoadWorkItem.items.where((i) => i.status == 'Completed').length;
-    final delayed = RoadWorkItem.items.where((i) => i.delayed).length;
-    final areas = RoadWorkItem.items.map((i) => i.area).toSet().toList()
-      ..sort();
+    final completed = reports.where((i) => i.status == 'Completed').length;
+    final delayed = reports.where((i) => i.delayed).length;
     return _WorkspaceFrame(
         title: 'Area maintenance',
         subtitle:
@@ -651,6 +983,22 @@ class _PlannerWorkspace extends StatelessWidget {
             )
           ]),
           const SizedBox(height: 24),
+          DropdownButtonFormField<String>(
+            initialValue: _selectedArea,
+            decoration: const InputDecoration(
+              labelText: 'Service area',
+              prefixIcon: Icon(Icons.filter_alt_outlined),
+            ),
+            items: [
+              const DropdownMenuItem(
+                  value: 'All areas', child: Text('All areas')),
+              ...areas.map(
+                  (area) => DropdownMenuItem(value: area, child: Text(area))),
+            ],
+            onChanged: (value) =>
+                setState(() => _selectedArea = value ?? 'All areas'),
+          ),
+          const SizedBox(height: 14),
           Text('Reports by area',
               style: Theme.of(context)
                   .textTheme
@@ -661,13 +1009,13 @@ class _PlannerWorkspace extends StatelessWidget {
               child: Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(children: [
-                    for (final area in areas)
+                    for (final area in (_selectedArea == 'All areas'
+                        ? areas
+                        : [_selectedArea]))
                       _AreaBar(
                           area: area,
-                          count: RoadWorkItem.items
-                              .where((i) => i.area == area)
-                              .length,
-                          max: RoadWorkItem.items.length)
+                          count: reports.where((i) => i.area == area).length,
+                          max: reports.isEmpty ? 1 : reports.length)
                   ]))),
           const SizedBox(height: 22),
           Text('Priority hotspots',
@@ -677,7 +1025,7 @@ class _PlannerWorkspace extends StatelessWidget {
                   ?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           for (final item
-              in RoadWorkItem.items
+              in reports
                   .where((i) => i.status != 'Completed' && i.score >= 70)
                   .toList()
                 ..sort((a, b) => b.score.compareTo(a.score)))
@@ -696,13 +1044,13 @@ class _PlannerWorkspace extends StatelessWidget {
                   .titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
-          for (final team in RoadWorkItem.teams)
+          for (final team in mockRoadWork.teams)
             Card(
                 child: ListTile(
                     leading: const Icon(Icons.groups_outlined),
                     title: Text(team),
                     trailing: Text(
-                        '${RoadWorkItem.items.where((i) => i.team == team && i.status != 'Completed').length} open'))),
+                        '${reports.where((i) => i.team == team && i.status != 'Completed').length} open'))),
         ]);
   }
 }

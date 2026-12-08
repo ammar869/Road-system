@@ -12,9 +12,14 @@ flutter test
 
 `test/widget_test.dart` currently checks:
 
-1. The citizen dashboard renders at a phone-sized viewport.
-2. The report wizard opens and displays area, road, and map preview controls.
-3. The Admin and Planner roles open their respective operations dashboards at a wider viewport.
+1. Sign-in/account-creation presentation and demo access.
+2. Citizen dashboard startup and report wizard navigation.
+3. Required report location and description validation.
+4. Citizen report search.
+5. Admin report verification.
+6. Supervisor team assignment.
+7. Crew progress and task history.
+8. Admin and Planner role navigation at a wider viewport.
 
 ## Manual Android test cases
 
